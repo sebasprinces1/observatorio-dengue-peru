@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observatorio Geoespacial del Dengue en el Perú (2000–2026)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦟</text></svg>" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-dark: #0f172a;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --primary: #0284c7;
+      --danger: #991b1b;
+      --warn: #b45309;
+      --ok: #059669;
+      --purple: #6d28d9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg-page); color: var(--text-main); line-height: 1.6; }
+
+    /* ================= NAVBAR DE PÁGINA WEB ================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 2000;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 5%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+    .nav-badge {
+      background: #991b1b;
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+    .nav-logo strong { font-size: 17px; }
+    .nav-links { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .nav-links a:hover { color: var(--primary); }
+
+    /* ================= HERO WEB ================= */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #450a0a 100%);
+      color: #f8fafc;
+      padding: 36px 5% 40px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .hero-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+    .hero-text { max-width: 680px; }
+    .hero-kicker {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .hero h1 { font-size: 30px; line-height: 1.2; margin-bottom: 12px; font-weight: 800; }
+    .hero p { color: #cbd5e1; font-size: 15px; }
+
+    /* Switch de 2 Modos estilo web */
+    .mode-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 14px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 310px;
+    }
+    .mode-card-title { font-size: 11.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+    .mode-btn {
+      background: rgba(15, 23, 42, 0.75);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.2s;
+    }
+    .mode-btn.active-hist {
+      background: #991b1b;
+      border-color: #f59e0b;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(153, 27, 27, 0.45);
+    }
+    .mode-btn.active-pred {
+      background: #5b21b6;
+      border-color: #c084fc;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(91, 33, 182, 0.45);
+    }
+
+    /* ================= CONTENEDOR PRINCIPAL WEB ================= */
+    .container { max-width: 1320px; margin: 0 auto; padding: 28px 5%; }
+
+    .time-section {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 22px;
+      margin-bottom: 22px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .time-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .time-group select {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border: 1px solid #cbd5e1;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .slider-wrap { flex: 1; min-width: 240px; display: flex; align-items: center; gap: 14px; }
+    .slider-wrap input[type="range"] { flex: 1; accent-color: #991b1b; cursor: pointer; }
+    .badge-period {
+      background: #991b1b;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-pred { background: var(--purple); }
+
+    .btn-web {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border: 1px solid #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-web:hover { background: #e2e8f0; }
+    .btn-web-primary { background: #991b1b; color: #fff; border: none; }
+    .btn-web-primary:hover { background: #7f1d1d; }
+
+    /* KPIs estilo portal web */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+    }
+    .kpi-card .lbl { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-card .val { font-size: 27px; font-weight: 800; margin-top: 4px; color: var(--text-main); }
+    .kpi-card .sub { font-size: 12.5px; color: var(--warn); margin-top: 2px; font-weight: 600; }
+
+    /* SECCIÓN DEL MAPA SATELITAL COROPLÉTICO */
+    .map-wrapper {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      margin-bottom: 34px;
+    }
+    .map-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .map-header h2 { font-size: 20px; font-weight: 800; }
+    .map-hint { font-size: 13px; color: #78350f; font-weight: 600; background: #fef3c7; padding: 5px 12px; border-radius: 999px; border: 1px solid #f59e0b; }
+
+    #map {
+      width: 100%;
+      height: 690px;
+      border-radius: 12px;
+      border: 1px solid #94a3b8;
+      background: #0b1320;
+      z-index: 1;
+    }
+
+    /* ETIQUETAS DE DEPARTAMENTO ESTILO PÍLDORA */
+    .depto-pill-label {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #b45309;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #450a0a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+      pointer-events: none;
+      text-transform: capitalize;
+    }
+    .depto-pill-leader {
+      background: #f59e0b;
+      border: 1.5px solid #ffffff;
+      color: #450a0a;
+      font-weight: 800;
+      font-size: 10.5px;
+    }
+
+    /* LEYENDA CON CUADRITOS SELECCIONABLES POR NIVEL DE PELIGRO */
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .legend-scale {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.18s ease;
+    }
+    .filter-chip:hover {
+      border-color: #94a3b8;
+      background: #f8fafc;
+    }
+    .filter-chip.active {
+      border-color: #b45309;
+      background: #fffbeb;
+      box-shadow: 0 2px 6px rgba(180, 83, 9, 0.14);
+    }
+    .filter-chip.inactive {
+      opacity: 0.42;
+      background: #f1f5f9;
+      text-decoration: line-through;
+    }
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid #92400e;
+      flex-shrink: 0;
+    }
+
+    /* SECCIÓN DE ANÁLISIS Y RANKING DEBAJO DEL MAPA */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+    @media (max-width: 960px) { .analytics-grid { grid-template-columns: 1fr; } }
+
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    }
+    .section-card h3 { font-size: 17px; font-weight: 800; margin-bottom: 14px; }
+
+    .table-wrap { max-height: 360px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: var(--text-muted); font-weight: 700; position: sticky; top: 0; }
+
+    .pill-risk { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .risk-alto { background: #fee2e2; color: #991b1b; }
+    .risk-medio { background: #fef3c7; color: #92400e; }
+    .risk-bajo { background: #f1f5f9; color: #334155; }
+
+    /* ================= MOSQUITO CON VUELO NATURAL SOBRE LA ZONA AFECTADA ================= */
+    .mosquito-burst {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      will-change: transform, opacity;
+    }
+    .mosquito-wings {
+      transform-origin: center;
+      animation: wingFlap 0.035s infinite alternate;
+    }
+    @keyframes wingFlap {
+      from { transform: scaleY(1) rotate(-10deg); }
+      to { transform: scaleY(0.28) rotate(14deg); }
+    }
+
+    footer {
+      background: #0f172a;
+      color: #94a3b8;
+      padding: 28px 5%;
+      font-size: 12.5px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    footer p { max-width: 780px; line-height: 1.5; }
+
+    /* ================= ADAPTACIÓN MÓVIL (CELULARES) ================= */
+    @media (max-width: 768px) {
+      #map { height: 430px; }
+      .hero h1 { font-size: 22px; }
+      .mode-card { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA DE NAVEGACIÓN WEB LIMPIA -->
+  <nav class="navbar">
+    <a href="#" class="nav-logo">
+      <span class="nav-badge">EXPOTEC · PERÚ</span>
+      <strong>Observatorio Geoespacial Dengue</strong>
+    </a>
+
+    <div class="nav-links">
+      <a href="#seccion-mapa">Mapa Satelital por Regiones</a>
+      <a href="#seccion-analisis">Estadísticas & Ranking</a>
+    </div>
+  </nav>
+
+  <!-- CABECERA EDITORIAL (HERO) -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-text">
+        <span class="hero-kicker">Vista Satelital & Delimitación Departamental del Perú</span>
+        <h1>Monitoreo Histórico (2000–2025) y Proyección Predictiva 2026 del Dengue en el Perú</h1>
+        <p>
+          Pasa el cursor sobre cualquier departamento delimitado en el mapa satelital para ver al mosquito <em>Aedes aegypti</em> revolotear por la zona afectada y escuchar su zumbido suave, o filtra los niveles de peligro desde los cuadritos inferiores.
+        </p>
+      </div>
+
+      <!-- SELECTOR DE 2 MODOS DEL MAPA -->
+      <div class="mode-card">
+        <span class="mode-card-title">Selecciona el modo del mapa regional:</span>
+        <button id="btn-modo-hist" class="mode-btn active-hist" onclick="cambiarModo('historico')">
+          🛰️ Modo 1: Histórico 25 Años (2000–2025)
+        </button>
+        <button id="btn-modo-pred" class="mode-btn" onclick="cambiarModo('predictivo')">
+          🔮 Modo 2: Año Predictivo (2026)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENIDO PRINCIPAL DE LA PÁGINA -->
+  <main class="container">
+
+    <!-- DETERMINADOR DE TIEMPO MODO 1 (2000 - 2025) -->
+    <div id="controls-historico" class="time-section">
+      <div class="time-group">
+        <strong style="font-size: 13.5px; color: #991b1b;">📅 Período Histórico:</strong>
+        <select id="anio-desde"></select>
+        <span>hasta</span>
+        <select id="anio-hasta"></select>
+      </div>
+
+      <div class="slider-wrap">
+        <input type="range" id="slider-anio" min="2000" max="2025" value="2025" />
+        <span id="badge-periodo" class="badge-period">2000 – 2025</span>
+      </div>
+
+      <div class="time-group">
+        <button class="btn-web" onclick="resetearPeriodo()">Todo (25 años)</button>
+        <button id="btn-animar" class="btn-web btn-web-primary" onclick="animarAnios()">▶ Animar 2000–2025</button>
+      </div>
+    </div>
+
+    <!-- DETERMINADOR DE TIEMPO MODO 2 (2026) -->
+    <div id="controls-predictivo" class="time-section" style="display: none; border-color: #ddd6fe; background: #faf5ff;">
+      <div class="time-group">
+        <strong style="font-size: 13.5px; color: var(--purple);">🔮 Horizonte Predictivo 2026:</strong>
+        <select id="sel-semana-pred" onchange="actualizarVistaPredictiva()">
+          <option value="0">Todo el Año 2026 (Acumulado Anual)</option>
+        </select>
+      </div>
+
+      <div class="slider-wrap">
+        <input type="range" id="slider-semana" min="0" max="52" value="0" style="accent-color: #6d28d9;" />
+        <span id="badge-prediccion" class="badge-period badge-pred">Proyección Anual 2026</span>
+      </div>
+
+      <div class="time-group">
+        <button class="btn-web" onclick="resetearPrediccion()">Acumulado 2026</button>
+        <button id="btn-animar-pred" class="btn-web" style="background:#6d28d9; color:#fff; border:none;" onclick="animarSemanasPred()">▶ Simular Semanas 2026</button>
+      </div>
+    </div>
+
+    <!-- TARJETAS DE INDICADORES (KPIs) -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="lbl" id="kpi-lbl-1">Total Casos Históricos</div>
+        <div class="val" id="kpi-total">0</div>
+        <div class="sub" id="kpi-sub-1">Período 2000 – 2025</div>
+      </div>
+      <div class="kpi-card">
+        <div class="lbl" id="kpi-lbl-2">Casos Confirmados</div>
+        <div class="val" id="kpi-conf" style="color: #991b1b;">0</div>
+        <div class="sub" id="kpi-sub-2">Vigilancia epidemiológica</div>
+      </div>
+      <div class="kpi-card">
+        <div class="lbl" id="kpi-lbl-3">Distritos Afectados</div>
+        <div class="val" id="kpi-distritos">0</div>
+        <div class="sub" id="kpi-sub-3">Cobertura nacional</div>
+      </div>
+      <div class="kpi-card">
+        <div class="lbl" id="kpi-lbl-4">Departamento Líder</div>
+        <div class="val" id="kpi-top-depto" style="font-size: 21px; color: var(--warn);">—</div>
+        <div class="sub" id="kpi-top-val">0 casos</div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN DEL MAPA SATELITAL CON ZONAS DEFINIDAS -->
+    <section id="seccion-mapa" class="map-wrapper">
+      <div class="map-header">
+        <h2 id="titulo-mapa">Mapa Satelital de Zonas Epidemiológicas del Perú</h2>
+        <span class="map-hint">🦟 Haz clic en los cuadritos inferiores para filtrar los niveles de peligro que deseas visualizar</span>
+      </div>
+
+      <div id="map"></div>
+
+      <div class="map-legend">
+        <div id="legend-scale" class="legend-scale">
+          <!-- Renderizado dinámico con cuadritos seleccionables -->
+        </div>
+
+        <label style="cursor:pointer; font-weight:600; color:var(--text-main);">
+          <input type="checkbox" id="chk-etiquetas" checked onchange="toggleEtiquetasDeptos()" /> Mostrar nombres de departamentos
+        </label>
+      </div>
+    </section>
+
+    <!-- SECCIÓN DE GRÁFICA Y RANKING -->
+    <section id="seccion-analisis" class="analytics-grid">
+      <div class="section-card">
+        <h3 id="titulo-grafico">Evolución Histórica Anual (2000–2025)</h3>
+        <canvas id="chart-principal" height="190"></canvas>
+      </div>
+
+      <div class="section-card">
+        <h3 id="titulo-tabla">Ranking Territorial del Período</h3>
+        <div class="table-wrap">
+          <table>
+            <thead id="thead-tabla">
+              <tr>
+                <th>Departamento</th>
+                <th>Distrito</th>
+                <th>Total Casos</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-tabla"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div>
+      <strong>Proyecto Académico Expotec — Observatorio Geoespacial Dengue Perú</strong>
+      <p>
+        Datos históricos referenciales basados en registros abiertos de vigilancia epidemiológica (CDC Perú – MINSA). Las proyecciones 2026 corresponden a un modelado estadístico académico con fines educativos y no representan reportes oficiales del Estado.
+      </p>
+    </div>
+    <div>Perú (2000–2026)</div>
+  </footer>
+
+<script>
+  const DEPTOS_INFO = {
+    "TUMBES": { lat: -3.5669, lng: -80.4515, region: "Costa", label: "Tumbes" },
+    "PIURA": { lat: -5.1945, lng: -80.6328, region: "Costa", label: "Piura" },
+    "LAMBAYEQUE": { lat: -6.7714, lng: -79.8409, region: "Costa", label: "Lambayeque" },
+    "LA LIBERTAD": { lat: -8.1116, lng: -79.0287, region: "Costa", label: "La Libertad" },
+    "ANCASH": { lat: -9.5278, lng: -77.5278, region: "Costa", label: "Áncash" },
+    "LIMA": { lat: -11.85, lng: -76.85, region: "Costa", label: "Lima" },
+    "CALLAO": { lat: -12.0566, lng: -77.1181, region: "Costa", label: "Callao" },
+    "ICA": { lat: -14.0678, lng: -75.7286, region: "Costa", label: "Ica" },
+    "AREQUIPA": { lat: -16.15, lng: -72.15, region: "Sierra", label: "Arequipa" },
+    "MOQUEGUA": { lat: -17.05, lng: -70.9357, region: "Costa", label: "Moquegua" },
+    "TACNA": { lat: -17.85, lng: -70.2536, region: "Costa", label: "Tacna" },
+    "CAJAMARCA": { lat: -6.85, lng: -78.65, region: "Sierra", label: "Cajamarca" },
+    "HUANUCO": { lat: -9.65, lng: -76.05, region: "Sierra", label: "Huánuco" },
+    "PASCO": { lat: -10.55, lng: -75.65, region: "Sierra", label: "Pasco" },
+    "JUNIN": { lat: -11.65, lng: -75.15, region: "Sierra", label: "Junín" },
+    "HUANCAVELICA": { lat: -12.7861, lng: -74.9764, region: "Sierra", label: "Huancavelica" },
+    "AYACUCHO": { lat: -13.65, lng: -74.15, region: "Sierra", label: "Ayacucho" },
+    "APURIMAC": { lat: -13.95, lng: -72.95, region: "Sierra", label: "Apurímac" },
+    "CUSCO": { lat: -13.25, lng: -72.15, region: "Sierra", label: "Cusco" },
+    "PUNO": { lat: -15.25, lng: -70.15, region: "Sierra", label: "Puno" },
+    "AMAZONAS": { lat: -5.45, lng: -78.05, region: "Selva", label: "Amazonas" },
+    "SAN MARTIN": { lat: -6.85, lng: -76.65, region: "Selva", label: "San Martín" },
+    "LORETO": { lat: -4.25, lng: -74.25, region: "Selva", label: "Loreto" },
+    "UCAYALI": { lat: -9.45, lng: -73.85, region: "Selva", label: "Ucayali" },
+    "MADRE DE DIOS": { lat: -11.95, lng: -70.25, region: "Selva", label: "Madre de Dios" }
+  };
+
+  let modoActual = 'historico';
+  let datosHistoricos = { departamentos: [], distritos: [], serie_anual: [], total_general: 0 };
+  let datosPredictivosRaw = [];
+  let chartPrincipal = null;
+  let animTimer = null;
+  let animPredTimer = null;
+  let geojsonPeruData = null;
+  let capaPoligonos = null;
+  const capaEtiquetas = L.layerGroup();
+
+  // Estado de los filtros de peligro seleccionables
+  const filtrosPeligro = {
+    bajo: true,
+    moderado: true,
+    alto: true,
+    critico: true
+  };
+
+  function toggleFiltroPeligro(nivelKey) {
+    filtrosPeligro[nivelKey] = !filtrosPeligro[nivelKey];
+    renderizarLeyendaInteractiva();
+    redibujarCapaActiva();
+  }
+
+  function seleccionarTodosPeligros() {
+    filtrosPeligro.bajo = true;
+    filtrosPeligro.moderado = true;
+    filtrosPeligro.alto = true;
+    filtrosPeligro.critico = true;
+    renderizarLeyendaInteractiva();
+    redibujarCapaActiva();
+  }
+
+  function renderizarLeyendaInteractiva() {
+    const legendScale = document.getElementById('legend-scale');
+    const items = (modoActual === 'historico')
+      ? [
+          { key: 'bajo', label: 'Sin brote / Baja (<10%)', color: 'rgba(217, 119, 6, 0.30)' },
+          { key: 'moderado', label: 'Moderada (10%–35%)', color: 'rgba(217, 119, 6, 0.55)' },
+          { key: 'alto', label: 'Alta (35%–70%)', color: 'rgba(153, 27, 27, 0.65)' },
+          { key: 'critico', label: 'Crítica (>70%)', color: 'rgba(105, 14, 14, 0.80)' }
+        ]
+      : [
+          { key: 'bajo', label: 'Bajo (<10%)', color: 'rgba(254, 243, 199, 0.55)' },
+          { key: 'moderado', label: 'Moderado (10%–35%)', color: 'rgba(180, 83, 9, 0.55)' },
+          { key: 'alto', label: 'Alto (35%–70%)', color: 'rgba(109, 40, 217, 0.65)' },
+          { key: 'critico', label: 'Crítico (>70%)', color: 'rgba(76, 29, 149, 0.80)' }
+        ];
+
+    const algunoDesactivado = Object.values(filtrosPeligro).some(v => !v);
+
+    legendScale.innerHTML = `
+      <strong>Filtrar Peligros:</strong>
+      ${items.map(it => {
+        const activo = filtrosPeligro[it.key];
+        return `
+          <button type="button"
+                  class="filter-chip ${activo ? 'active' : 'inactive'}"
+                  onclick="toggleFiltroPeligro('${it.key}')"
+                  title="Haz clic para mostrar u ocultar zonas de nivel ${it.label}">
+            <input type="checkbox" ${activo ? 'checked' : ''} style="pointer-events:none; accent-color:#b45309;" />
+            <span class="swatch" style="background:${it.color};"></span>
+            <span>${it.label}</span>
+          </button>
+        `;
+      }).join('')}
+      ${algunoDesactivado ? `<button type="button" class="btn-web" style="padding:4px 10px; font-size:12px;" onclick="seleccionarTodosPeligros()">Ver todos</button>` : ''}
+    `;
+  }
+
+  // ================= SONIDO AGUDO SUAVE AEDES AEGYPTI =================
+  let audioCtx = null;
+  let ultimoZumbidoTs = 0;
+  let ultimoMosquitoTs = 0;
+
+  document.addEventListener('pointerdown', () => {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }, { once: true });
+
+  function sonarZumbidoAgudoAedes(forzar = false) {
+    const ahora = Date.now();
+    if (!forzar && ahora - ultimoZumbidoTs < 550) return;
+    ultimoZumbidoTs = ahora;
+
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const oscMain = audioCtx.createOscillator();
+      const oscHarm = audioCtx.createOscillator();
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      const masterGain = audioCtx.createGain();
+
+      oscMain.type = 'sawtooth';
+      oscMain.frequency.setValueAtTime(980, now);
+      oscMain.frequency.exponentialRampToValueAtTime(1210, now + 0.22);
+      oscMain.frequency.exponentialRampToValueAtTime(1020, now + 0.45);
+      oscMain.frequency.exponentialRampToValueAtTime(1240, now + 0.65);
+
+      oscHarm.type = 'sine';
+      oscHarm.frequency.setValueAtTime(1960, now);
+      oscHarm.frequency.exponentialRampToValueAtTime(2350, now + 0.35);
+      oscHarm.frequency.exponentialRampToValueAtTime(2040, now + 0.65);
+
+      lfo.frequency.value = 60;
+      lfoGain.gain.value = 42;
+      lfo.connect(lfoGain);
+      lfoGain.connect(oscMain.frequency);
+      lfoGain.connect(oscHarm.frequency);
+
+      const harmGain = audioCtx.createGain();
+      harmGain.gain.value = 0.22;
+      oscHarm.connect(harmGain);
+
+      masterGain.gain.setValueAtTime(0.0005, now);
+      masterGain.gain.linearRampToValueAtTime(0.04, now + 0.05);
+      masterGain.gain.setValueAtTime(0.03, now + 0.42);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.70);
+
+      oscMain.connect(masterGain);
+      harmGain.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      oscMain.start(now);
+      oscHarm.start(now);
+      lfo.start(now);
+
+      oscMain.stop(now + 0.72);
+      oscHarm.stop(now + 0.72);
+      lfo.stop(now + 0.72);
+    } catch (e) {}
+  }
+
+  // ================= MOSQUITO CON VUELO NATURAL SOBRE LA ZONA AFECTADA =================
+  function aparecerMosquitoEnZona(centerX, centerY, forzar = false) {
+    const ahora = Date.now();
+    if (!forzar && ahora - ultimoMosquitoTs < 480) return;
+    ultimoMosquitoTs = ahora;
+
+    const el = document.createElement('div');
+    el.className = 'mosquito-burst';
+    el.innerHTML = `
+      <svg width="54" height="54" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g class="mosquito-wings">
+          <ellipse cx="26" cy="22" rx="14" ry="5" transform="rotate(-28 26 22)" fill="rgba(255,255,255,0.92)" stroke="#0f172a" stroke-width="1.2"/>
+          <ellipse cx="38" cy="22" rx="14" ry="5" transform="rotate(28 38 22)" fill="rgba(255,255,255,0.92)" stroke="#0f172a" stroke-width="1.2"/>
+        </g>
+        <path d="M28 34 L16 44 L11 52" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M36 34 L48 44 L53 52" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M29 30 L18 32 L13 38" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M35 30 L46 32 L51 38" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
+        <ellipse cx="32" cy="39" rx="4.5" ry="10" fill="#1e293b"/>
+        <line x1="28" y1="35" x2="36" y2="35" stroke="#f8fafc" stroke-width="1.5"/>
+        <line x1="28" y1="39" x2="36" y2="39" stroke="#f8fafc" stroke-width="1.5"/>
+        <line x1="29" y1="43" x2="35" y2="43" stroke="#f8fafc" stroke-width="1.5"/>
+        <circle cx="32" cy="27" r="4.5" fill="#0f172a"/>
+        <circle cx="32" cy="21" r="3" fill="#dc2626"/>
+        <line x1="32" y1="18" x2="32" y2="9" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    `;
+    document.body.appendChild(el);
+
+    const duracion = 2200;
+    const inicio = performance.now();
+    const faseInicial = Math.random() * Math.PI * 2;
+    const sentido = Math.random() > 0.5 ? 1 : -1;
+    const amplitudBase = 26;
+
+    let prevX = centerX;
+    let prevY = centerY;
+
+    function animarVuelo(tNow) {
+      const elapsed = tNow - inicio;
+      const p = Math.min(elapsed / duracion, 1);
+
+      const angulo = faseInicial + sentido * (p * Math.PI * 3.0 + Math.sin(p * 9) * 0.45);
+      const radioDinamico = amplitudBase * (0.7 + 0.38 * Math.sin(p * 11 + faseInicial));
+      const jitterX = Math.sin(p * 23) * 5;
+      const jitterY = Math.cos(p * 19) * 5;
+
+      const x = centerX + Math.cos(angulo) * radioDinamico + jitterX;
+      const y = centerY + Math.sin(angulo) * (radioDinamico * 0.85) + jitterY;
+
+      const dx = x - prevX;
+      const dy = y - prevY;
+      const rotDeg = (Math.atan2(dy, dx) * 180 / Math.PI) + 90;
+      prevX = x;
+      prevY = y;
+
+      let opacidad = 1;
+      if (p < 0.15) opacidad = p / 0.15;
+      else if (p > 0.78) opacidad = (1 - p) / 0.22;
+
+      const escala = 0.85 + 0.2 * Math.sin(p * Math.PI);
+
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.opacity = opacidad.toFixed(2);
+      el.style.transform = `rotate(${rotDeg.toFixed(1)}deg) scale(${escala.toFixed(2)})`;
+
+      if (p < 1) {
+        requestAnimationFrame(animarVuelo);
+      } else {
+        el.remove();
+      }
+    }
+
+    requestAnimationFrame(animarVuelo);
+  }
+
+  // ================= MAPA SATELITAL ÚNICO (SIN DUPLICAR EL MUNDO AL ALEJAR) =================
+  const limitesMundo = L.latLngBounds(L.latLng(-85, -180), L.latLng(85, 180));
+
+  const map = L.map('map', {
+    scrollWheelZoom: false,
+    minZoom: 4,
+    maxZoom: 10,
+    maxBounds: limitesMundo,
+    maxBoundsViscosity: 1.0,
+    worldCopyJump: false
+  }).setView([-9.5, -75.0], 5.15);
+
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Satélite Esri | Delimitación Departamental Perú',
+    maxZoom: 10,
+    minZoom: 4,
+    noWrap: true,
+    bounds: limitesMundo
+  }).addTo(map);
+
+  capaEtiquetas.addTo(map);
+
+  function normalizarNombreDepto(nombre) {
+    return (nombre || '')
+      .toUpperCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+  }
+
+  async function cargarGeoJsonPeru() {
+    const urls = [
+      'https://raw.githubusercontent.com/juaneladio/peru-geojson/master/peru_departamental_simple.geojson',
+      'https://cdn.jsdelivr.net/gh/juaneladio/peru-geojson@master/peru_departamental_simple.geojson'
+    ];
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        if (res.ok) {
+          geojsonPeruData = await res.json();
+          redibujarCapaActiva();
+          return;
+        }
+      } catch (e) {}
+    }
+  }
+
+  function obtenerEstiloZona(ratio, esPredictivo) {
+    if (esPredictivo) {
+      if (ratio >= 0.70) return { key: 'critico', fillColor: '#4c1d95', fillOpacity: 0.62, etiqueta: 'Riesgo Crítico' };
+      if (ratio >= 0.35) return { key: 'alto',    fillColor: '#6d28d9', fillOpacity: 0.48, etiqueta: 'Riesgo Alto' };
+      if (ratio >= 0.10) return { key: 'moderado',fillColor: '#b45309', fillOpacity: 0.36, etiqueta: 'Riesgo Moderado' };
+      return                    { key: 'bajo',    fillColor: '#fef3c7', fillOpacity: 0.16, etiqueta: 'Riesgo Bajo' };
+    } else {
+      if (ratio >= 0.70) return { key: 'critico', fillColor: '#690e0e', fillOpacity: 0.64, etiqueta: 'Crítica' };
+      if (ratio >= 0.35) return { key: 'alto',    fillColor: '#991b1b', fillOpacity: 0.50, etiqueta: 'Alta' };
+      if (ratio >= 0.10) return { key: 'moderado',fillColor: '#b45309', fillOpacity: 0.38, etiqueta: 'Moderada' };
+      if (ratio > 0)     return { key: 'bajo',    fillColor: '#d97706', fillOpacity: 0.24, etiqueta: 'Baja' };
+      return                    { key: 'bajo',    fillColor: '#fef3c7', fillOpacity: 0.10, etiqueta: 'Sin casos' };
+    }
+  }
+
+  function pintarZonasDepartamentales(listaDeptos, esPredictivo = false) {
+    if (capaPoligonos) {
+      map.removeLayer(capaPoligonos);
+      capaPoligonos = null;
+    }
+    capaEtiquetas.clearLayers();
+
+    if (!geojsonPeruData) return;
+
+    const mapaDatos = {};
+    let maxCasos = 1;
+    let deptoLider = '';
+
+    (listaDeptos || []).forEach((d, idx) => {
+      const key = normalizarNombreDepto(d.departamento);
+      const casos = Number(d.casos || d.total_casos || 0);
+      mapaDatos[key] = { ...d, casos };
+      if (idx === 0 && casos > 0) deptoLider = key;
+      if (casos > maxCasos) maxCasos = casos;
+    });
+
+    capaPoligonos = L.geoJSON(geojsonPeruData, {
+      style: (feature) => {
+        const rawName = feature.properties.NOMBDEP || feature.properties.NAME_1 || feature.properties.name || '';
+        const key = normalizarNombreDepto(rawName);
+        const reg = mapaDatos[key];
+        const casos = reg ? reg.casos : 0;
+        const ratio = casos / maxCasos;
+        const est = obtenerEstiloZona(ratio, esPredictivo);
+        const visible = filtrosPeligro[est.key];
+
+        return {
+          color: visible ? '#f59e0b' : 'rgba(245, 158, 11, 0.35)',
+          weight: visible ? (key === deptoLider ? 2.4 : 1.4) : 0.8,
+          opacity: visible ? 0.95 : 0.4,
+          fillColor: est.fillColor,
+          fillOpacity: visible ? est.fillOpacity : 0.0
+        };
+      },
+      onEachFeature: (feature, layer) => {
+        const rawName = feature.properties.NOMBDEP || feature.properties.NAME_1 || feature.properties.name || '';
+        const key = normalizarNombreDepto(rawName);
+        const info = DEPTOS_INFO[key];
+        const reg = mapaDatos[key];
+        const casos = reg ? reg.casos : 0;
+        const ratio = casos / maxCasos;
+        const est = obtenerEstiloZona(ratio, esPredictivo);
+        const visible = filtrosPeligro[est.key];
+
+        const tituloPopup = esPredictivo ? `🔮 Proyección 2026 — ${key}` : `🦟 ${key} (${info ? info.region : 'Perú'})`;
+        const detalleExtra = esPredictivo
+          ? `Riesgo proyectado: <b>${(reg && reg.riesgo) || est.etiqueta}</b>`
+          : `Distritos afectados: <b>${(reg && reg.distritos_afectados) || 0}</b> · Intensidad: <b>${est.etiqueta}</b>`;
+
+        layer.bindPopup(`
+          <div style="color:#0f172a; min-width:195px; font-size:13px;">
+            <strong>${tituloPopup}</strong><br/>
+            Casos registrados: <b>${casos.toLocaleString('es-PE')}</b><br/>
+            ${detalleExtra}
+          </div>
+        `);
+
+        if (info && visible) {
+          const esLider = (key === deptoLider && casos > 0);
+          const icon = L.divIcon({
+            className: '',
+            html: `<span class="depto-pill-label ${esLider ? 'depto-pill-leader' : ''}">${info.label}</span>`,
+            iconSize: [76, 20],
+            iconAnchor: [38, 10]
+          });
+          L.marker([info.lat, info.lng], { icon, interactive: false }).addTo(capaEtiquetas);
+        }
+
+        layer.on('mouseover', () => {
+          if (!visible) return;
+          layer.setStyle({ weight: 3, color: '#ffffff', fillOpacity: Math.min(0.78, est.fillOpacity + 0.16) });
+          if (casos > 0) {
+            const center = layer.getBounds().getCenter();
+            const pt = map.latLngToContainerPoint(center);
+            const rect = map.getContainer().getBoundingClientRect();
+            aparecerMosquitoEnZona(rect.left + pt.x, rect.top + pt.y, false);
+            sonarZumbidoAgudoAedes(false);
+          }
+        });
+
+        layer.on('mouseout', () => {
+          capaPoligonos.resetStyle(layer);
+        });
+
+        layer.on('click', () => {
+          if (visible && casos > 0) {
+            const center = layer.getBounds().getCenter();
+            const pt = map.latLngToContainerPoint(center);
+            const rect = map.getContainer().getBoundingClientRect();
+            aparecerMosquitoEnZona(rect.left + pt.x, rect.top + pt.y, true);
+            sonarZumbidoAgudoAedes(true);
+          }
+          layer.openPopup();
+        });
+      }
+    }).addTo(map);
+
+    toggleEtiquetasDeptos();
+  }
+
+  function toggleEtiquetasDeptos() {
+    const chk = document.getElementById('chk-etiquetas').checked;
+    if (chk) {
+      if (!map.hasLayer(capaEtiquetas)) capaEtiquetas.addTo(map);
+    } else {
+      if (map.hasLayer(capaEtiquetas)) map.removeLayer(capaEtiquetas);
+    }
+  }
+
+  function redibujarCapaActiva() {
+    if (modoActual === 'historico') {
+      pintarZonasDepartamentales(datosHistoricos.departamentos, false);
+    } else {
+      actualizarVistaPredictiva();
+    }
+  }
+
+  // ================= CAMBIO ENTRE LOS 2 MODOS =================
+  function cambiarModo(modo) {
+    modoActual = modo;
+    detenerAnimaciones();
+
+    const btnHist = document.getElementById('btn-modo-hist');
+    const btnPred = document.getElementById('btn-modo-pred');
+    const ctrlHist = document.getElementById('controls-historico');
+    const ctrlPred = document.getElementById('controls-predictivo');
+
+    if (modo === 'historico') {
+      btnHist.className = 'mode-btn active-hist';
+      btnPred.className = 'mode-btn';
+      ctrlHist.style.display = 'flex';
+      ctrlPred.style.display = 'none';
+      document.getElementById('titulo-mapa').textContent = 'Mapa Satelital de Zonas Epidemiológicas Históricas (2000–2025)';
+      renderizarLeyendaInteractiva();
+      renderizarHistorico(datosHistoricos);
+    } else {
+      btnHist.className = 'mode-btn';
+      btnPred.className = 'mode-btn active-pred';
+      ctrlHist.style.display = 'none';
+      ctrlPred.style.display = 'flex';
+      document.getElementById('titulo-mapa').textContent = 'Mapa Satelital de Zonas de Riesgo Predictivo (2026)';
+      renderizarLeyendaInteractiva();
+      actualizarVistaPredictiva();
+    }
+  }
+
+  function detenerAnimaciones() {
+    if (animTimer) { clearInterval(animTimer); animTimer = null; document.getElementById('btn-animar').textContent = '▶ Animar 2000–2025'; }
+    if (animPredTimer) { clearInterval(animPredTimer); animPredTimer = null; document.getElementById('btn-animar-pred').textContent = '▶ Simular Semanas 2026'; }
+  }
+
+  // ================= MODO 1: HISTÓRICO 25 AÑOS (2000 - 2025) =================
+  const selDesde = document.getElementById('anio-desde');
+  const selHasta = document.getElementById('anio-hasta');
+  const sliderAnio = document.getElementById('slider-anio');
+  const badgePeriodo = document.getElementById('badge-periodo');
+
+  for (let y = 2000; y <= 2025; y++) {
+    selDesde.add(new Option(y, y));
+    selHasta.add(new Option(y, y));
+  }
+  selDesde.value = 2000;
+  selHasta.value = 2025;
+
+  selDesde.addEventListener('change', () => cargarHistorico(Number(selDesde.value), Number(selHasta.value)));
+  selHasta.addEventListener('change', () => cargarHistorico(Number(selDesde.value), Number(selHasta.value)));
+  sliderAnio.addEventListener('input', () => {
+    const y = Number(sliderAnio.value);
+    cargarHistorico(y, y);
+  });
+
+  function resetearPeriodo() {
+    detenerAnimaciones();
+    sliderAnio.value = 2025;
+    cargarHistorico(2000, 2025);
+  }
+
+  function animarAnios() {
+    const btn = document.getElementById('btn-animar');
+    if (animTimer) { detenerAnimaciones(); return; }
+    let y = 2000;
+    btn.textContent = '⏸ Pausar';
+    const paso = async () => {
+      sliderAnio.value = y;
+      await cargarHistorico(y, y);
+      y++;
+      if (y > 2025) detenerAnimaciones();
+    };
+    paso();
+    animTimer = setInterval(paso, 850);
+  }
+
+  async function cargarHistorico(desde = 2000, hasta = 2025) {
+    if (desde > hasta) [desde, hasta] = [hasta, desde];
+    selDesde.value = desde;
+    selHasta.value = hasta;
+    const etiqueta = (desde === hasta) ? `Año ${desde}` : `${desde} – ${hasta}`;
+    badgePeriodo.textContent = etiqueta;
+
+    try {
+      const resp = await fetch(`/api/dengue?desde=${desde}&hasta=${hasta}`);
+      const data = await resp.json();
+      datosHistoricos = data;
+      if (modoActual === 'historico') renderizarHistorico(data);
+    } catch (e) {
+      console.error('Error cargando histórico:', e);
+    }
+  }
+
+  function renderizarHistorico(data) {
+    const etiqueta = badgePeriodo.textContent;
+    const total = Number(data.total_general || 0);
+    const conf = (data.departamentos || []).reduce((a, b) => a + Number(b.confirmados || 0), 0);
+
+    document.getElementById('kpi-lbl-1').textContent = 'Total Casos Históricos';
+    document.getElementById('kpi-total').textContent = total.toLocaleString('es-PE');
+    document.getElementById('kpi-sub-1').textContent = `Período ${etiqueta}`;
+
+    document.getElementById('kpi-lbl-2').textContent = 'Casos Confirmados';
+    document.getElementById('kpi-conf').textContent = conf.toLocaleString('es-PE');
+    document.getElementById('kpi-sub-2').textContent = 'Vigilancia epidemiológica';
+
+    document.getElementById('kpi-lbl-3').textContent = 'Distritos Afectados';
+    document.getElementById('kpi-distritos').textContent = (data.total_distritos || 0).toLocaleString('es-PE');
+    document.getElementById('kpi-sub-3').textContent = 'Cobertura nacional';
+
+    document.getElementById('kpi-lbl-4').textContent = 'Departamento Líder';
+    if (data.departamentos && data.departamentos.length > 0) {
+      document.getElementById('kpi-top-depto').textContent = data.departamentos[0].departamento;
+      document.getElementById('kpi-top-val').textContent = `${Number(data.departamentos[0].total_casos).toLocaleString('es-PE')} casos`;
+    } else {
+      document.getElementById('kpi-top-depto').textContent = 'Sin registros';
+      document.getElementById('kpi-top-val').textContent = '0 casos';
+    }
+
+    pintarZonasDepartamentales(data.departamentos, false);
+
+    document.getElementById('titulo-tabla').textContent = `Ranking de Distritos (${etiqueta})`;
+    document.getElementById('thead-tabla').innerHTML = `<tr><th>Departamento</th><th>Distrito</th><th>Total Casos</th></tr>`;
+    document.getElementById('tbody-tabla').innerHTML = (data.distritos || []).slice(0, 100).map(r => `
+      <tr>
+        <td>${r.departamento}</td>
+        <td>${r.distrito}</td>
+        <td><strong>${Number(r.total_casos).toLocaleString('es-PE')}</strong></td>
+      </tr>
+    `).join('');
+
+    document.getElementById('titulo-grafico').textContent = 'Evolución Histórica Anual (2000–2025)';
+    if (data.serie_anual && data.serie_anual.length > 0) {
+      const labels = data.serie_anual.map(x => x.anio);
+      const vals = data.serie_anual.map(x => Number(x.total_casos));
+      if (chartPrincipal) chartPrincipal.destroy();
+      chartPrincipal = new Chart(document.getElementById('chart-principal'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Casos Históricos',
+            data: vals,
+            backgroundColor: labels.map(y => (y >= Number(selDesde.value) && y <= Number(selHasta.value)) ? '#991b1b' : '#cbd5e1')
+          }]
+        },
+        options: {
+          animation: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#475569', font: { size: 10 } } },
+            y: { ticks: { color: '#475569', font: { size: 10 } } }
+          }
+        }
+      });
+    }
+  }
+
+  // ================= MODO 2: AÑO PREDICTIVO (2026) =================
+  const selSemanaPred = document.getElementById('sel-semana-pred');
+  const sliderSemana = document.getElementById('slider-semana');
+  for (let s = 1; s <= 52; s++) {
+    selSemanaPred.add(new Option(`Semana Epidemiológica ${s} (2026)`, s));
+  }
+
+  sliderSemana.addEventListener('input', () => {
+    selSemanaPred.value = sliderSemana.value;
+    actualizarVistaPredictiva();
+  });
+
+  function resetearPrediccion() {
+    detenerAnimaciones();
+    selSemanaPred.value = 0;
+    sliderSemana.value = 0;
+    actualizarVistaPredictiva();
+  }
+
+  function animarSemanasPred() {
+    const btn = document.getElementById('btn-animar-pred');
+    if (animPredTimer) { detenerAnimaciones(); return; }
+    let s = 1;
+    btn.textContent = '⏸ Pausar';
+    animPredTimer = setInterval(() => {
+      selSemanaPred.value = s;
+      sliderSemana.value = s;
+      actualizarVistaPredictiva();
+      s++;
+      if (s > 52) detenerAnimaciones();
+    }, 550);
+  }
+
+  async function cargarPredicciones() {
+    try {
+      const resp = await fetch('/api/predicciones');
+      datosPredictivosRaw = await resp.json();
+    } catch (e) {
+      console.error('Error cargando predicciones 2026:', e);
+    }
+  }
+
+  function actualizarVistaPredictiva() {
+    const sem = Number(selSemanaPred.value);
+    sliderSemana.value = sem;
+    const etiqueta = sem === 0 ? 'Proyección Anual 2026' : `Semana ${sem} — Año 2026`;
+    document.getElementById('badge-prediccion').textContent = etiqueta;
+
+    const filtrados = sem === 0
+      ? datosPredictivosRaw
+      : datosPredictivosRaw.filter(r => Number(r.semana) === sem);
+
+    const mapaDeptos = {};
+    filtrados.forEach(r => {
+      const dep = normalizarNombreDepto(r.departamento);
+      if (!mapaDeptos[dep]) mapaDeptos[dep] = { departamento: dep, casos: 0, riesgo: r.riesgo_proyectado || 'Medio' };
+      mapaDeptos[dep].casos += Number(r.casos_predichos || 0);
+      if ((r.riesgo_proyectado || '').toLowerCase().includes('alto')) mapaDeptos[dep].riesgo = 'Alto';
+    });
+
+    const listaDeptos = Object.values(mapaDeptos).sort((a, b) => b.casos - a.casos);
+    const totalPred = listaDeptos.reduce((a, b) => a + b.casos, 0);
+    const deptosRiesgoAlto = listaDeptos.filter(d => d.riesgo.toLowerCase().includes('alto')).length;
+
+    document.getElementById('kpi-lbl-1').textContent = 'Casos Proyectados (2026)';
+    document.getElementById('kpi-total').textContent = totalPred.toLocaleString('es-PE');
+    document.getElementById('kpi-sub-1').textContent = etiqueta;
+
+    document.getElementById('kpi-lbl-2').textContent = 'Regiones en Alerta Alta';
+    document.getElementById('kpi-conf').textContent = deptosRiesgoAlto;
+    document.getElementById('kpi-sub-2').textContent = 'Departamentos con riesgo crítico';
+
+    document.getElementById('kpi-lbl-3').textContent = 'Departamentos Modelados';
+    document.getElementById('kpi-distritos').textContent = listaDeptos.length;
+    document.getElementById('kpi-sub-3').textContent = 'Modelo predictivo 2026';
+
+    document.getElementById('kpi-lbl-4').textContent = 'Mayor Riesgo Proyectado';
+    if (listaDeptos.length > 0) {
+      document.getElementById('kpi-top-depto').textContent = listaDeptos[0].departamento;
+      document.getElementById('kpi-top-val').textContent = `${listaDeptos[0].casos.toLocaleString('es-PE')} casos est.`;
+    } else {
+      document.getElementById('kpi-top-depto').textContent = 'Sin proyección';
+      document.getElementById('kpi-top-val').textContent = '0 casos';
+    }
+
+    pintarZonasDepartamentales(listaDeptos, true);
+
+    document.getElementById('titulo-tabla').textContent = `Proyección 2026 (${etiqueta})`;
+    document.getElementById('thead-tabla').innerHTML = `<tr><th>Departamento</th><th>Nivel de Riesgo</th><th>Casos Est.</th></tr>`;
+    document.getElementById('tbody-tabla').innerHTML = listaDeptos.map(r => {
+      const cls = r.riesgo.toLowerCase().includes('alto') ? 'risk-alto' : (r.riesgo.toLowerCase().includes('bajo') ? 'risk-bajo' : 'risk-medio');
+      return `
+        <tr>
+          <td>${r.departamento}</td>
+          <td><span class="pill-risk ${cls}">${r.riesgo}</span></td>
+          <td><strong>${r.casos.toLocaleString('es-PE')}</strong></td>
+        </tr>
+      `;
+    }).join('');
+
+    document.getElementById('titulo-grafico').textContent = 'Curva Proyectada 2026 (Semanas 1–52)';
+    const porSemana = {};
+    datosPredictivosRaw.forEach(r => {
+      const s = Number(r.semana || 1);
+      porSemana[s] = (porSemana[s] || 0) + Number(r.casos_predichos || 0);
+    });
+    const semanasLabels = Object.keys(porSemana).sort((a, b) => Number(a) - Number(b));
+    const semanasVals = semanasLabels.map(s => porSemana[s]);
+
+    if (chartPrincipal) chartPrincipal.destroy();
+    chartPrincipal = new Chart(document.getElementById('chart-principal'), {
+      type: 'line',
+      data: {
+        labels: semanasLabels.map(s => `S${s}`),
+        datasets: [{
+          label: 'Proyección 2026',
+          data: semanasVals,
+          borderColor: '#6d28d9',
+          backgroundColor: 'rgba(109, 40, 217, 0.15)',
+          fill: true,
+          tension: 0.35
+        }]
+      },
+      options: {
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#475569', font: { size: 10 } } },
+          y: { ticks: { color: '#475569', font: { size: 10 } } }
+        }
+      }
+    });
+  }
+
+  renderizarLeyendaInteractiva();
+  cargarGeoJsonPeru();
+  cargarHistorico(2000, 2025);
+  cargarPredicciones();
+</script>
+</body>
+</html>

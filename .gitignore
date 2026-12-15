@@ -1,0 +1,7 @@
+node_modules/
+.env
+.vscode/
+*.pbix
+*.csv
+adomd_lib/
+*.sql
