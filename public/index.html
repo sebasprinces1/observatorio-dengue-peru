@@ -24,8 +24,8 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    html { scroll-behavior: smooth; }
-    body { background: var(--bg-page); color: var(--text-main); line-height: 1.6; }
+    html { scroll-behavior: smooth; overflow-x: hidden; }
+    body { background: var(--bg-page); color: var(--text-main); line-height: 1.6; overflow-x: hidden; width: 100%; }
 
     /* ================= NAVBAR DE PÁGINA WEB ================= */
     .navbar {
@@ -57,6 +57,7 @@
       padding: 4px 10px;
       border-radius: 6px;
       letter-spacing: 0.5px;
+      white-space: nowrap;
     }
     .nav-logo strong { font-size: 17px; }
     .nav-links { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
@@ -335,10 +336,10 @@
     }
     .section-card h3 { font-size: 17px; font-weight: 800; margin-bottom: 14px; }
 
-    .table-wrap { max-height: 360px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+    .table-wrap { max-height: 360px; overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { background: #f8fafc; color: var(--text-muted); font-weight: 700; position: sticky; top: 0; }
+    th { background: #f8fafc; color: var(--text-muted); font-weight: 700; position: sticky; top: 0; z-index: 2; }
 
     .pill-risk { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
     .risk-alto { background: #fee2e2; color: #991b1b; }
@@ -378,11 +379,147 @@
     }
     footer p { max-width: 780px; line-height: 1.5; }
 
-    /* ================= ADAPTACIÓN MÓVIL (CELULARES) ================= */
+    /* ================= ADAPTACIÓN MÓVIL PREMIUM (CELULARES) ================= */
     @media (max-width: 768px) {
-      #map { height: 430px; }
-      .hero h1 { font-size: 22px; }
-      .mode-card { min-width: 100%; }
+      .navbar {
+        padding: 10px 4%;
+        gap: 8px;
+      }
+      .nav-logo strong { font-size: 14.5px; }
+      .nav-links {
+        width: 100%;
+        justify-content: space-between;
+        padding-top: 6px;
+        border-top: 1px solid var(--border);
+        gap: 10px;
+      }
+      .nav-links a { font-size: 12.5px; }
+
+      .hero { padding: 22px 4% 26px; }
+      .hero-kicker { font-size: 10.5px; padding: 3px 10px; }
+      .hero h1 { font-size: 21px; line-height: 1.25; }
+      .hero p { font-size: 13.5px; line-height: 1.55; }
+
+      .mode-card {
+        min-width: 100%;
+        width: 100%;
+        padding: 12px;
+      }
+      .mode-btn {
+        font-size: 13px;
+        padding: 12px 14px;
+      }
+
+      .container { padding: 16px 4%; }
+
+      /* Controles de tiempo cómodos en pantalla táctil */
+      .time-section {
+        padding: 14px;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .time-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .time-group strong {
+        width: 100%;
+        margin-bottom: 2px;
+      }
+      .time-group select {
+        flex: 1;
+        font-size: 16px !important; /* Evita zoom automático en iOS */
+        padding: 9px 10px;
+        min-height: 40px;
+      }
+      .slider-wrap {
+        width: 100%;
+        min-width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .badge-period {
+        text-align: center;
+        font-size: 12px;
+      }
+      .time-group .btn-web {
+        flex: 1;
+        min-height: 42px;
+        font-size: 13px;
+        text-align: center;
+      }
+
+      /* Tarjetas KPI en cuadrícula compacta 2x2 */
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+      .kpi-card {
+        padding: 12px 14px;
+        border-radius: 12px;
+      }
+      .kpi-card .lbl { font-size: 10.5px; }
+      .kpi-card .val { font-size: 20px !important; margin-top: 2px; word-break: break-word; }
+      .kpi-card .sub { font-size: 11px; }
+
+      /* Mapa y filtros inferiores adaptados al pulgar */
+      .map-wrapper {
+        padding: 14px;
+        border-radius: 14px;
+        margin-bottom: 22px;
+      }
+      .map-header h2 { font-size: 17px; }
+      .map-hint {
+        font-size: 11.5px;
+        border-radius: 10px;
+        line-height: 1.4;
+      }
+      #map {
+        height: 390px;
+        border-radius: 10px;
+      }
+
+      .legend-scale {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        width: 100%;
+        gap: 6px;
+      }
+      .legend-scale strong {
+        grid-column: 1 / -1;
+        font-size: 12px;
+        margin-bottom: 2px;
+      }
+      .filter-chip {
+        width: 100%;
+        justify-content: flex-start;
+        font-size: 11.5px;
+        padding: 7px 8px;
+      }
+      .legend-scale .btn-web {
+        grid-column: 1 / -1;
+        min-height: 36px;
+      }
+
+      /* Gráficas y ranking */
+      .analytics-grid {
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .section-card {
+        padding: 16px;
+        border-radius: 14px;
+      }
+      .section-card h3 { font-size: 15.5px; }
+      table { font-size: 12.5px; }
+      th, td { padding: 8px 10px; }
+
+      footer {
+        padding: 20px 4%;
+        font-size: 11.5px;
+      }
     }
   </style>
 </head>
@@ -408,7 +545,7 @@
         <span class="hero-kicker">Vista Satelital & Delimitación Departamental del Perú</span>
         <h1>Monitoreo Histórico (2000–2025) y Proyección Predictiva 2026 del Dengue en el Perú</h1>
         <p>
-         Herramienta de inteligencia territorial que integra 25 años de registros epidemiológicos del MINSA con modelos predictivos para el 2026, permitiendo analizar la distribución departamental y distrital del dengue en el Perú para fortalecer la prevención y respuesta sanitaria.
+          Herramienta de inteligencia territorial que integra 25 años de registros epidemiológicos del MINSA con modelos predictivos para el 2026, permitiendo analizar la distribución departamental y distrital del dengue en el Perú para fortalecer la prevención y respuesta sanitaria.
         </p>
       </div>
 
@@ -496,7 +633,7 @@
     <section id="seccion-mapa" class="map-wrapper">
       <div class="map-header">
         <h2 id="titulo-mapa">Mapa Satelital de Zonas Epidemiológicas del Perú</h2>
-        <span class="map-hint">🦟 Haz clic en los cuadritos inferiores para filtrar los niveles de peligro que deseas visualizar</span>
+        <span class="map-hint">🦟 Toca o pasa el cursor por un departamento para ver detalles, o filtra los niveles abajo</span>
       </div>
 
       <div id="map"></div>
@@ -614,15 +751,15 @@
     const legendScale = document.getElementById('legend-scale');
     const items = (modoActual === 'historico')
       ? [
-          { key: 'bajo', label: 'Sin brote / Baja (<10%)', color: 'rgba(217, 119, 6, 0.30)' },
-          { key: 'moderado', label: 'Moderada (10%–35%)', color: 'rgba(217, 119, 6, 0.55)' },
-          { key: 'alto', label: 'Alta (35%–70%)', color: 'rgba(153, 27, 27, 0.65)' },
+          { key: 'bajo', label: 'Baja (<10%)', color: 'rgba(217, 119, 6, 0.30)' },
+          { key: 'moderado', label: 'Moderada (10–35%)', color: 'rgba(217, 119, 6, 0.55)' },
+          { key: 'alto', label: 'Alta (35–70%)', color: 'rgba(153, 27, 27, 0.65)' },
           { key: 'critico', label: 'Crítica (>70%)', color: 'rgba(105, 14, 14, 0.80)' }
         ]
       : [
           { key: 'bajo', label: 'Bajo (<10%)', color: 'rgba(254, 243, 199, 0.55)' },
-          { key: 'moderado', label: 'Moderado (10%–35%)', color: 'rgba(180, 83, 9, 0.55)' },
-          { key: 'alto', label: 'Alto (35%–70%)', color: 'rgba(109, 40, 217, 0.65)' },
+          { key: 'moderado', label: 'Moderado (10–35%)', color: 'rgba(180, 83, 9, 0.55)' },
+          { key: 'alto', label: 'Alto (35–70%)', color: 'rgba(109, 40, 217, 0.65)' },
           { key: 'critico', label: 'Crítico (>70%)', color: 'rgba(76, 29, 149, 0.80)' }
         ];
 
@@ -792,6 +929,7 @@
 
   // ================= MAPA SATELITAL ÚNICO (SIN DUPLICAR EL MUNDO AL ALEJAR) =================
   const limitesMundo = L.latLngBounds(L.latLng(-85, -180), L.latLng(85, 180));
+  const esMovil = window.innerWidth <= 768;
 
   const map = L.map('map', {
     scrollWheelZoom: false,
@@ -800,7 +938,7 @@
     maxBounds: limitesMundo,
     maxBoundsViscosity: 1.0,
     worldCopyJump: false
-  }).setView([-9.5, -75.0], 5.15);
+  }).setView([-9.5, -75.0], esMovil ? 4.6 : 5.15);
 
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     attribution: 'Satélite Esri | Delimitación Departamental Perú',
@@ -907,7 +1045,7 @@
           : `Distritos afectados: <b>${(reg && reg.distritos_afectados) || 0}</b> · Intensidad: <b>${est.etiqueta}</b>`;
 
         layer.bindPopup(`
-          <div style="color:#0f172a; min-width:195px; font-size:13px;">
+          <div style="color:#0f172a; min-width:185px; font-size:13px;">
             <strong>${tituloPopup}</strong><br/>
             Casos registrados: <b>${casos.toLocaleString('es-PE')}</b><br/>
             ${detalleExtra}
